@@ -121,6 +121,15 @@
     </div>
   </div>
 
+  <div id="dlg-restart" class="dialog" hidden>
+    <div class="dlg-title"><span>No rows left</span><button class="dlg-close">&#10005;</button></div>
+    <div class="dlg-body rules"><p>You've dealt all 13 rows. Do you want to restart with a new game, or keep playing this one?</p></div>
+    <div class="dlg-footer">
+      <button class="win-btn-dlg" id="restart-yes">Restart</button>
+      <button class="win-btn-dlg" id="restart-no">Keep playing</button>
+    </div>
+  </div>
+
   <div id="dlg-rules" class="dialog" hidden>
     <div class="dlg-title"><span>How to play Enigma</span><button class="dlg-close">&#10005;</button></div>
     <div class="dlg-body rules">
@@ -131,7 +140,7 @@
       <h2>Ace piles</h2>
       <p>Each starts with an ace and goes up in the same suit. Double-click a card to send it up. Cards never come back down.</p>
       <h2>Dealing</h2>
-      <p>When you're stuck, click the pack to deal one card onto every column. There are 13 rows in all, counting the first, and you never go through the cards again.</p>
+      <p>When you're stuck, click the pack to deal one card onto every column. There are 13 rows in all, counting the first, and you never go through the cards again. After the last row, click the red X to restart.</p>
     </div>
     <div class="dlg-footer"><button class="win-btn-dlg" id="rules-ok">OK</button></div>
   </div>

@@ -29,3 +29,4 @@
 [data-look=xp] #dlg-rules { width: 460px; }
 .rules { font-size: 14px; line-height: 1.45; gap: 4px !important; }
 .rules h2 { font: 700 14px Tahoma, Verdana, sans-serif; color: #0046d5; margin-top: 6px; }
+[data-look=xp] #dlg-restart { width: 340px; }

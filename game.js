@@ -102,9 +102,17 @@ function settle(before) {
     save();
     updateStatus();
     animateFrom(before);
-    if (won) setTimeout(startWin, 500);
+    if (won) setTimeout(() => { if (won && !reveal && !winning) startReveal('!WINNER!', startWin); }, 500);
+}
+// Giving up on a game: the cards spell it out, then a new game is dealt
+function lose() {
+    if (reveal || won) return;
+    drag = null;
+    flights = new Map();
+    startReveal('YOU LOSE', startNewGame);
 }
 function startNewGame() {
+    reveal = null;
     stopWin();
     game = newGame(); history = []; elapsed = 0; started = false; drag = null;
     if (options.autoAces) sendAces();
@@ -113,11 +121,13 @@ function startNewGame() {
     animateFrom(new Map(game.cols.flat().map((c) => [c, from])));
 }
 function dealRow() {
-    if (!game.stock.length || won) return;
+    if (won || reveal) return;
+    if (!game.stock.length) { showDialog('dlg-restart'); $('restart-no').focus(); return; }
     change(() => dealInto(game));
 }
 function undo() {
     if (!history.length) return;
+    reveal = null;
     stopWin();
     const before = positions();
     game = JSON.parse(history.pop());
@@ -241,7 +251,8 @@ function render() {
         drawCard(id, f.from[0] + (x - f.from[0]) * e, f.from[1] + (y - f.from[1]) * e);
     }
     if (drag) drag.cards.forEach((id, i) => drawCard(id, drag.x, drag.y + i * drag.dy, i < drag.cards.length - 1 ? drag.dy : 99));
-    if (stuck && !drag) banner('No moves left', 'Undo to try another way, or click here for a new game');
+    if (reveal) { drawReveal(now); return; }
+    if (stuck && !drag) banner('No moves left', 'Undo to try another way, or click here to restart');
     if (won) banner('You win!', won === 'piles' ? 'All 8 ace piles are complete' : 'All 8 columns run from king to ace');
 }
 function banner(title, text) {
@@ -263,6 +274,63 @@ function resizeCanvas() {
     canvas.width  = Math.round(canvas.clientWidth * dpr());
     canvas.height = Math.round(canvas.clientHeight * dpr());
     render();
+}
+
+// --- The cipher ending: the 8 end cards flip over and decode into 8 letters ---
+let reveal = null;                                // { text, done, t0, spots }
+const FLIP = 160, SPIN = 700, STAGGER = 130, HOLD = 1100;
+const CIPHER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ!?#';
+function startReveal(text, done) {
+    // the newest card of each column, or the kings if the columns are all empty
+    const onPiles = won === 'piles';
+    const spots = Array.from({ length: 8 }, (_, i) => {
+        const pile = onPiles ? game.piles[i] : game.cols[i];
+        return { card: pile.length ? pile[pile.length - 1] : -1, col: i, onPiles };
+    });
+    reveal = { text, done, spots, t0: performance.now() - (calm.matches ? 1e4 : 0) };
+    const mine = reveal;
+    const end = performance.now() + (calm.matches ? 1800 : STAGGER * 7 + FLIP * 2 + SPIN + HOLD);
+    const loop = () => {
+        if (reveal !== mine) return;
+        if (performance.now() >= end) { finishReveal(); return; }
+        render();
+        requestAnimationFrame(loop);
+    };
+    loop();
+}
+function finishReveal() {
+    const { done } = reveal;
+    reveal = null;
+    done();
+}
+function drawReveal(now) {
+    const win = reveal.text[0] === '!';
+    reveal.spots.forEach(({ card, col, onPiles }, i) => {
+        const t = now - reveal.t0 - i * STAGGER;
+        const x = L.x(col), y = onPiles ? L.TOP_Y : L.COL_Y + Math.max(0, game.cols[col].length - 1) * fan(col);
+        if (t < 0) return;                        // still showing its own face
+        const wide = t < FLIP ? 1 - t / FLIP : Math.min(1, (t - FLIP) / FLIP);
+        ctx.fillStyle = '#008000';                // hide the card while it is edge-on
+        if (card >= 0) ctx.fillRect(x, y + (game.cols[col].length > 1 && !onPiles ? 3 : 0), CARD_W, CARD_H);
+        ctx.save();
+        ctx.translate(x + CARD_W / 2, y);
+        ctx.scale(Math.max(.02, wide), 1);
+        if (t < FLIP) {
+            tile(ctx, card >= 0 ? face(card) : DECKS[options.deck][0], -CARD_W / 2, 0);
+        } else {
+            const locked = t >= FLIP * 2 + SPIN;
+            const letter = locked ? reveal.text[i] : CIPHER[Math.floor(t / 55 + i * 7) % CIPHER.length];
+            ctx.fillStyle = '#000';
+            ctx.beginPath(); ctx.roundRect(-CARD_W / 2, 0, CARD_W, CARD_H, 4); ctx.fill();
+            ctx.fillStyle = !locked ? '#fff' : win ? '#ffd34d' : '#c8141e';
+            ctx.beginPath(); ctx.roundRect(-CARD_W / 2 + 1, 1, CARD_W - 2, CARD_H - 2, 3); ctx.fill();
+            ctx.fillStyle = !locked ? '#8a8a8a' : win ? '#000' : '#fff';
+            ctx.font = 'bold 58px "Courier New", Courier, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(letter, 0, CARD_H / 2 + 19);
+        }
+        ctx.restore();
+    });
 }
 
 // --- Winning: the classic bouncing cards ---
@@ -313,8 +381,9 @@ const colAt = (x) => { const i = Math.floor((x - 5) / STEP) - 1; return i >= 0 &
 canvas.addEventListener('pointerdown', (e) => {
     if (e.button || drag) return;
     const [x, y] = toLogical(e);
+    if (reveal) { finishReveal(); return; }       // a click skips the ending
     if (winning) { stopWin(); return; }
-    if ((won || stuck) && onBanner(x, y)) { startNewGame(); return; }
+    if ((won || stuck) && onBanner(x, y)) { if (won) startNewGame(); else lose(); return; }
     if (won) return;
     flights = new Map();
     if (x < L.STOCK_X + CARD_W + 4 && y < L.TOP_Y + CARD_H + 4) { dealRow(); return; }
@@ -382,7 +451,7 @@ function updateStatus() {
     $('st-time').textContent = options.statusBar && options.timed ? `Time: ${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}` : '';
 }
 setInterval(() => {
-    if (!game || !started || won || document.hidden || $('win-frame').classList.contains('min')) return;
+    if (!game || !started || won || reveal || document.hidden || $('win-frame').classList.contains('min')) return;
     elapsed++;
     updateStatus();
     if (elapsed % 5 === 0) save();
@@ -435,7 +504,7 @@ function handleMenuAction(action) {
     }
 }
 document.querySelectorAll('.dd-item').forEach((el) => el.addEventListener('click', () => handleMenuAction(el.dataset.act)));
-document.querySelectorAll('.dlg-close, #opts-cancel, #deck-cancel, #about-ok, #rules-ok').forEach((el) => el.addEventListener('click', hideDialogs));
+document.querySelectorAll('.dlg-close, #opts-cancel, #deck-cancel, #about-ok, #rules-ok, #restart-no').forEach((el) => el.addEventListener('click', hideDialogs));
 $('opts-ok').addEventListener('click', () => {
     options.timed = $('opt-timed').checked;
     options.statusBar = $('opt-statusbar').checked;
@@ -444,6 +513,7 @@ $('opts-ok').addEventListener('click', () => {
     hideDialogs();
     updateStatus();
 });
+$('restart-yes').addEventListener('click', () => { hideDialogs(); lose(); });
 let pendingBack = 12;
 const PER_ROW = 5, PAD = 4;
 function renderDeckChooser() {
