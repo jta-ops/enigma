@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<!--
+  Copyright 2026 Akop Karapetyan
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+
+  Modified from https://github.com/0xe1f/solitaire to run as a hosted artifact.
+-->
+<html lang="en" data-look="xp">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Solitaire">
+  <title>Enigma</title>
+  <meta name="description" content="Enigma is a free one-player card game with two packs, 8 columns and 13 rows. Play it in your browser.">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="enigma.css">
+</head>
+<body>
+  <div id="win-frame">
+
+
+    <div id="menu-bar">
+      <button class="menu-btn" id="mb-game">Game</button>
+      <button class="menu-btn" id="mb-help">Help</button>
+      <span id="st-score">Score: 0</span>
+      <span id="st-time">Time: 0</span>
+    </div>
+
+    <div id="canvas-wrap">
+      <canvas id="board"></canvas>
+    </div>
+
+
+  </div>
+
+  <!-- ── Dropdown menus ─────────────────────────────────── -->
+  <div id="dd-game" class="dropdown" hidden>
+    <div class="dd-item" data-act="new">New game</div>
+    <div class="dd-item" data-act="deal">Deal a row</div>
+    <div class="dd-item" data-act="undo">Undo <span class="dd-hotkey">Ctrl+Z</span></div>
+    <div class="dd-sep"></div>
+    <div class="dd-item" data-act="deck">Card backs...</div>
+    <div class="dd-item" data-act="options">Options...</div>
+  </div>
+
+  <div id="dd-help" class="dropdown" hidden>
+    <div class="dd-item" data-act="rules">How to play...</div>
+    <div class="dd-item" data-act="about">About Enigma...</div>
+  </div>
+
+  <!-- ── Modal overlay (dims background behind dialogs) ── -->
+  <div id="overlay" hidden></div>
+
+  <!-- ── Options / New-game dialog ─────────────────────── -->
+  <div id="dlg-options" class="dialog" hidden>
+    <div class="dlg-title">
+      <span>Options</span>
+      <button class="dlg-close" data-dlg="dlg-options">&#10005;</button>
+    </div>
+    <div class="dlg-body">
+      <div class="win-checks">
+        <label class="win-label"><input type="checkbox" id="opt-timed" checked> Show the timer</label>
+        <label class="win-label"><input type="checkbox" id="opt-statusbar" checked> Show the status bar</label>
+        <label class="win-label"><input type="checkbox" id="opt-aces"> Send aces up automatically</label>
+      </div>
+    </div>
+    <div class="dlg-footer">
+      <button class="win-btn-dlg" id="opts-ok">OK</button>
+      <button class="win-btn-dlg" id="opts-cancel">Cancel</button>
+    </div>
+  </div>
+
+  <!-- ── Deck / card-back selector dialog ──────────────── -->
+  <div id="dlg-deck" class="dialog" hidden>
+    <div class="dlg-title">
+      <span>Select Card Back</span>
+      <button class="dlg-close" data-dlg="dlg-deck">&#10005;</button>
+    </div>
+    <div class="dlg-body">
+      <canvas id="deck-chooser"></canvas>
+    </div>
+    <div class="dlg-footer">
+      <button class="win-btn-dlg" id="deck-ok">OK</button>
+      <button class="win-btn-dlg" id="deck-cancel">Cancel</button>
+    </div>
+  </div>
+
+  <!-- ── About dialog ───────────────────────────────────── -->
+  <div id="dlg-about" class="dialog" hidden>
+    <div class="dlg-title">
+      <span>About Enigma</span>
+      <button class="dlg-close" data-dlg="dlg-about">&#10005;</button>
+    </div>
+    <div class="dlg-body dlg-about-body">
+      <p><strong>Enigma</strong></p>
+      <p>A card game for one player and two packs</p>
+      <p style="margin-top:8px;font-size:11px;color:#555">
+        Card sprites from spriters-resource.com<br>
+        
+        Copyright 2026 Akop Karapetyan, Apache License 2.0<br>
+        Based on <a href="https://github.com/0xe1f/solitaire">Solitaire by 0xe1f</a> (modified)<br>
+        Enigma rules and card backs added in this version
+      </p>
+    </div>
+    <div class="dlg-footer">
+      <button class="win-btn-dlg" id="about-ok">OK</button>
+    </div>
+  </div>
+
+  <div id="dlg-rules" class="dialog" hidden>
+    <div class="dlg-title"><span>How to play Enigma</span><button class="dlg-close">&#10005;</button></div>
+    <div class="dlg-body rules">
+      <h2>Winning</h2>
+      <p>There are two ways. Fill all 8 ace piles up to the king, or turn all 8 columns into full runs from king down to ace.</p>
+      <h2>Columns</h2>
+      <p>Put a card on one that is one rank higher and the other colour, such as 9&spades; on 10&hearts;. Drag a run, or the end part of it, to move it together. Only a king can go into an empty column, on its own or with its run.</p>
+      <h2>Ace piles</h2>
+      <p>Each starts with an ace and goes up in the same suit. Double-click a card to send it up. Cards never come back down.</p>
+      <h2>Dealing</h2>
+      <p>When you're stuck, click the pack to deal one card onto every column. There are 13 rows in all, counting the first, and you never go through the cards again.</p>
+    </div>
+    <div class="dlg-footer"><button class="win-btn-dlg" id="rules-ok">OK</button></div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

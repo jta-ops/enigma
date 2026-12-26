@@ -1,0 +1,31 @@
+/* Enigma: menus, dialogs and status bar. style.css is the original. */
+[data-look=xp] { --face: #ece9d8; --active: #316ac5; --felt: #008000; }
+[data-look=xp] #menu-bar { height: 26px; background: var(--face); border: 0; border-bottom: 1px solid #aca899; font-size: 14px; font-weight: 400; }
+[data-look=xp] #canvas-wrap { margin-bottom: 26px; }
+[data-look=xp] :is(#st-score, #st-time) { position: absolute; bottom: 0; height: 26px; line-height: 25px; margin: 0; padding: 0 12px; background: var(--face); font-size: 13px; }
+[data-look=xp] #st-score { left: 0; right: 0; text-align: right; padding-right: 110px; border-top: 1px solid #fff; }
+[data-look=xp] #st-time { right: 0; border-left: 1px solid #aca899; min-width: 96px; margin-top: 1px; background: none; }
+[data-look=xp] .dropdown { background: #fff; border: 1px solid #aca899; box-shadow: 3px 3px 4px rgba(0,0,0,.35); padding: 2px; min-width: 190px; }
+[data-look=xp] .dd-item { font-size: 14px; padding: 6px 12px 6px 24px; }
+[data-look=xp] .dd-hotkey { font-size: 13px; color: #6c6a60; }
+[data-look=xp] .dd-sep { border: 0; background: #aca899; margin: 3px 2px 3px 24px; }
+[data-look=xp] .dialog { border: 0; border-radius: 8px 8px 0 0; box-shadow: 0 0 0 3px #0a50d8, 5px 8px 18px rgba(0,0,0,.45); }
+[data-look=xp] .dlg-title { height: 30px; font: 700 14px "Trebuchet MS", Tahoma, sans-serif; text-shadow: 1px 1px 1px #0a246a; background: linear-gradient(#0a5be0, #3f97ff 9%, #0c62ee 20%, #0557e2 55%, #0a68fb 86%, #0546c4); }
+[data-look=xp] .dlg-close { width: 23px; height: 23px; border: 1px solid #fff; border-radius: 4px; color: #fff; font-size: 12px; background: linear-gradient(135deg, #f0a088, #dc4a24 55%, #b8300c); }
+[data-look=xp] .dlg-footer { border-color: #d0cdbd; }
+[data-look=xp] .win-fieldset { border: 1px solid #d0d0bf; border-radius: 5px; }
+[data-look=xp] .win-fieldset legend { color: #0046d5; font-size: 13px; }
+[data-look=xp] .win-label { font-size: 13px; min-height: 22px; }
+[data-look=xp] .win-label input { accent-color: #21a121; }
+[data-look=xp] .win-btn-dlg { border: 1px solid #003c74; border-radius: 3px; background: linear-gradient(#fff, #ecebe5 85%, #d8d0c4); min-height: 30px; font-size: 13px; }
+[data-look=xp] .win-btn-dlg:hover { box-shadow: inset 0 0 0 2px #f8b636; }
+[data-look=xp] #deck-chooser { image-rendering: auto; }
+
+[data-look=xp] body { font-family: Tahoma, Verdana, sans-serif; background: #008000; }
+[data-look=xp] #win-frame { height: 100dvh; padding: 0; background: #008000; }
+/* keep room for long columns on wide screens; the table color fills the sides */
+#board { width: min(100%, (100dvh - 52px) * 1.42); margin: 0 auto; }
+[data-look=xp] .dialog { max-width: calc(100vw - 16px); }
+[data-look=xp] #dlg-rules { width: 460px; }
+.rules { font-size: 14px; line-height: 1.45; gap: 4px !important; }
+.rules h2 { font: 700 14px Tahoma, Verdana, sans-serif; color: #0046d5; margin-top: 6px; }
